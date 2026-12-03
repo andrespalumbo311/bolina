@@ -1,4 +1,4 @@
-use bolina_daemon_lib::{autorotate, input_sync, wacom, wallpaper};
+use bolina_daemon_lib::{autorotate, input_sync, undervolt, wacom, wallpaper};
 use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 
@@ -27,6 +27,9 @@ enum Commands {
 
     /// Reset Wacom USB digitizer on resume from suspend
     WacomReset,
+
+    /// Apply or read Intel CPU/GPU/Cache voltage offsets via MSR 0x150
+    Undervolt(UndervoltArgs),
 }
 
 #[derive(Args)]
@@ -81,6 +84,29 @@ struct InputSyncArgs {
     /// Directory containing input.kdl and input-hardware.kdl
     #[arg(short, long)]
     dir: Option<PathBuf>,
+}
+
+#[derive(Args)]
+struct UndervoltArgs {
+    /// CPU Core voltage offset in mV (e.g. -75)
+    #[arg(long, allow_hyphen_values = true)]
+    core: Option<i32>,
+
+    /// CPU Cache voltage offset in mV (e.g. -75)
+    #[arg(long, allow_hyphen_values = true)]
+    cache: Option<i32>,
+
+    /// Intel GPU voltage offset in mV (e.g. -40)
+    #[arg(long, allow_hyphen_values = true)]
+    gpu: Option<i32>,
+
+    /// System Agent voltage offset in mV
+    #[arg(long, allow_hyphen_values = true)]
+    sa: Option<i32>,
+
+    /// Read and print current voltage offsets without modifying MSR
+    #[arg(long)]
+    read: bool,
 }
 
 fn main() {
@@ -143,6 +169,14 @@ fn main() {
         Commands::WacomReset => {
             if let Err(e) = wacom::reset_wacom() {
                 eprintln!("[wacom-reset] Error: {}", e);
+                std::process::exit(1);
+            }
+        }
+        Commands::Undervolt(args) => {
+            if let Err(e) =
+                undervolt::run_undervolt(args.core, args.cache, args.gpu, args.sa, args.read)
+            {
+                eprintln!("[undervolt] Error: {}", e);
                 std::process::exit(1);
             }
         }
