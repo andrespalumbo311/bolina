@@ -1,6 +1,6 @@
 # STAGE 1: Download utility custom
 # Verify layer cache performance on GHCR build-cache tag
-FROM ghcr.io/ublue-os/base-main:latest@sha256:1b4e1d59045c84ba6a2e14f8804e627b73bb9d07c55ed8af444e5b06c100b298 AS builder
+FROM ghcr.io/ublue-os/base-main:latest@sha256:672baf65c066e4d0f9eddc0d2e4bc00806ab8395f3cc82168e748faf5104ecbe AS builder
 
 ARG GITHUB_TOKEN=""
 
@@ -131,7 +131,7 @@ RUN mkdir -p /tmp/verify /tmp/bin && \
     rm -rf /tmp/verify
 
 # STAGE 2: Immagine Finale
-FROM ghcr.io/ublue-os/base-main:latest@sha256:1b4e1d59045c84ba6a2e14f8804e627b73bb9d07c55ed8af444e5b06c100b298
+FROM ghcr.io/ublue-os/base-main:latest@sha256:672baf65c066e4d0f9eddc0d2e4bc00806ab8395f3cc82168e748faf5104ecbe
 
 # Copia dei binari custom dallo stage di build
 COPY --from=builder /tmp/bin/bolina-daemon /usr/bin/bolina-daemon
