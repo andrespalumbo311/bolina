@@ -128,30 +128,25 @@ RUN mkdir -p /tmp/verify /tmp/bin && \
     mkdir -p /tmp/fonts && \
     tar -xf /tmp/verify/JetBrainsMono.tar.xz -C /tmp/fonts && \
     chmod +x /tmp/bin/* && \
-    rm -rf /tmp/verify
+    mkdir -p /tmp/rootfs/usr/bin /tmp/rootfs/usr/share/fonts /tmp/rootfs/usr/share/fish/vendor_functions.d && \
+    mv /tmp/bin/bolina-daemon /tmp/bin/starship /tmp/bin/topgrade /tmp/bin/uupd /tmp/bin/lan-mouse \
+       /tmp/bin/ssh-tpm-agent /tmp/bin/ssh-tpm-keygen /tmp/bin/ssh-tpm-add /tmp/bin/ssh-tpm-hostkeys \
+       /tmp/rootfs/usr/bin/ && \
+    mv /tmp/bin/sudo /tmp/rootfs/usr/bin/sudo-rs && \
+    mv /tmp/bin/visudo /tmp/rootfs/usr/bin/visudo-rs && \
+    mv /tmp/bin/sudoedit /tmp/rootfs/usr/bin/sudoedit-rs && \
+    mv /tmp/bin/coreutils /tmp/rootfs/usr/bin/uutils-coreutils && \
+    mv /tmp/bin/find /tmp/rootfs/usr/bin/uutils-find && \
+    mv /tmp/bin/xargs /tmp/rootfs/usr/bin/uutils-xargs && \
+    mv /tmp/fonts /tmp/rootfs/usr/share/fonts/JetBrainsMono && \
+    mv /tmp/fish/bass.fish /tmp/fish/__bass.py /tmp/rootfs/usr/share/fish/vendor_functions.d/ && \
+    rm -rf /tmp/verify /tmp/bin /tmp/fish
 
 # STAGE 2: Immagine Finale
 FROM ghcr.io/ublue-os/base-main:latest@sha256:672baf65c066e4d0f9eddc0d2e4bc00806ab8395f3cc82168e748faf5104ecbe
 
-# Copia dei binari custom dallo stage di build
-COPY --from=builder /tmp/bin/bolina-daemon /usr/bin/bolina-daemon
-COPY --from=builder /tmp/bin/starship /usr/bin/starship
-COPY --from=builder /tmp/bin/topgrade /usr/bin/topgrade
-COPY --from=builder /tmp/bin/uupd /usr/bin/uupd
-COPY --from=builder /tmp/bin/sudo /usr/bin/sudo-rs
-COPY --from=builder /tmp/bin/visudo /usr/bin/visudo-rs
-COPY --from=builder /tmp/bin/sudoedit /usr/bin/sudoedit-rs
-COPY --from=builder /tmp/bin/coreutils /usr/bin/uutils-coreutils
-COPY --from=builder /tmp/bin/find /usr/bin/uutils-find
-COPY --from=builder /tmp/bin/xargs /usr/bin/uutils-xargs
-COPY --from=builder /tmp/bin/lan-mouse /usr/bin/lan-mouse
-COPY --from=builder /tmp/bin/ssh-tpm-agent /usr/bin/ssh-tpm-agent
-COPY --from=builder /tmp/bin/ssh-tpm-keygen /usr/bin/ssh-tpm-keygen
-COPY --from=builder /tmp/bin/ssh-tpm-add /usr/bin/ssh-tpm-add
-COPY --from=builder /tmp/bin/ssh-tpm-hostkeys /usr/bin/ssh-tpm-hostkeys
-COPY --from=builder /tmp/fonts /usr/share/fonts/JetBrainsMono
-COPY --from=builder /tmp/fish/bass.fish /usr/share/fish/vendor_functions.d/bass.fish
-COPY --from=builder /tmp/fish/__bass.py /usr/share/fish/vendor_functions.d/__bass.py
+# Copia unica di tutti i binari, font e plugin dallo stage di build
+COPY --from=builder /tmp/rootfs/ /
 
 # Copia asset di build e configurazione nativa
 COPY build_files /tmp/build_files
@@ -176,8 +171,7 @@ RUN --mount=type=cache,dst=/var/cache --mount=type=cache,dst=/var/log \
     /tmp/build_files/04-desktop-packages.sh
 
 # Sovrascrittura niri con build con patch touchscreen gesture + utility tablet
-COPY --from=builder /tmp/niri-dist/bin/ /usr/bin/
-COPY --from=builder /tmp/niri-dist/share/ /usr/share/
+COPY --from=builder /tmp/niri-dist/ /usr/
 
 # STRATO 5: Configurazione Servizi, Flatpak, os-release e Segregazione Utenti
 # NOTA: ARG SHA_HEAD_SHORT dichiarata qui per non invalidare gli strati pesanti precedenti ad ogni commit
