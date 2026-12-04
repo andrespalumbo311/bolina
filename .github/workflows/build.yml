@@ -195,7 +195,12 @@ jobs:
           CHUNKAH_CFG="/tmp/chunkah-config.json"
           mkdir -p "$CHUNKAH_OUT"
 
-          sudo podman inspect "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}" > "$CHUNKAH_CFG"
+          sudo podman inspect "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}" | \
+            jq 'map(
+              del(.Config.Labels["ostree.final-diffid"], .Config.Labels["ostree.commit"], .Config.Labels["ostree.linux"], .Config.Labels["ostree.bootable"], .Config.Labels["rpmostree.inputhash"]) |
+              del(.Labels["ostree.final-diffid"], .Labels["ostree.commit"], .Labels["ostree.linux"], .Labels["ostree.bootable"], .Labels["rpmostree.inputhash"]) |
+              del(.Annotations["ostree.final-diffid"], .Annotations["ostree.commit"], .Annotations["ostree.linux"], .Annotations["ostree.bootable"], .Annotations["rpmostree.inputhash"])
+            )' > "$CHUNKAH_CFG"
 
           sudo podman run --rm \
             --mount=type=image,src="localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}",target=/chunkah \
