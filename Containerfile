@@ -10,7 +10,7 @@ ARG BOLINA_DAEMON_TAG="daemon-latest"
 ARG NIRI_TABLET_TAG="niri-tablet-latest"
 
 # renovate: datasource=github-releases depName=starship/starship
-ARG STARSHIP_VERSION="v1.27.0"
+ARG STARSHIP_VERSION="v1.28.0"
 # renovate: datasource=github-releases depName=topgrade-rs/topgrade
 ARG TOPGRADE_VERSION="v18.0.0"
 # renovate: datasource=github-releases depName=ublue-os/uupd
