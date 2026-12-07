@@ -16,7 +16,7 @@ ARG TOPGRADE_VERSION="v18.0.0"
 # renovate: datasource=github-releases depName=ublue-os/uupd
 ARG UUPD_VERSION="v1.5.10"
 # renovate: datasource=github-releases depName=trifectatechfoundation/sudo-rs
-ARG SUDO_RS_VERSION="v0.2.15"
+ARG SUDO_RS_VERSION="v0.2.16"
 # renovate: datasource=github-releases depName=uutils/coreutils
 ARG COREUTILS_VERSION="0.13.0"
 # renovate: datasource=github-releases depName=uutils/findutils
