@@ -1,6 +1,6 @@
 # STAGE 1: Download utility custom
 # Verify layer cache performance on GHCR build-cache tag
-FROM ghcr.io/ublue-os/base-main:latest@sha256:115069a10296d940ed03fb1bc7af9e1caa61d138c8877600a4687fa689b0b092 AS builder
+FROM ghcr.io/ublue-os/base-main:latest@sha256:27848d7fad130752c98cc01ecc9f6312a023757974fa321fdcf78913748a629f AS builder
 
 ARG GITHUB_TOKEN=""
 
@@ -143,7 +143,7 @@ RUN mkdir -p /tmp/verify /tmp/bin && \
     rm -rf /tmp/verify /tmp/bin /tmp/fish
 
 # STAGE 2: Immagine Finale
-FROM ghcr.io/ublue-os/base-main:latest@sha256:115069a10296d940ed03fb1bc7af9e1caa61d138c8877600a4687fa689b0b092
+FROM ghcr.io/ublue-os/base-main:latest@sha256:27848d7fad130752c98cc01ecc9f6312a023757974fa321fdcf78913748a629f
 
 # Copia unica di tutti i binari, font e plugin dallo stage di build
 COPY --from=builder /tmp/rootfs/ /
