@@ -185,37 +185,45 @@ jobs:
         run: |
           rm -f labels.txt
 
-      # Rechunker moderno (coreos/chunkah): suddivide l'immagine in layer content-based per pacchetto RPM
-      # senza passare da un commit OSTree intermedio. Saltato sulle PR per build rapide.
-      - name: Run Rechunker (chunkah)
+      # Rechunk nativo: suddivide l'immagine in layer OCI granulari per pacchetto RPM.
+      # Ripristinato temporaneamente da coreos/chunkah per bug upstream Btrfs EMLINK (bootc-dev/bootc#2740).
+      # Eseguito solo su push e schedule (non su PR) per consentire PR veloci (10 min).
+      - name: Run Rechunker (Chunked-OCI)
         if: github.event_name != 'pull_request'
         id: rechunk
         run: |
-          CHUNKAH_OUT="/tmp/chunkah-out"
-          CHUNKAH_CFG="/tmp/chunkah-config.json"
-          mkdir -p "$CHUNKAH_OUT"
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
 
-          sudo podman inspect "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}" | \
-            jq 'map(
-              del(.Config.Labels["ostree.final-diffid"], .Config.Labels["ostree.commit"], .Config.Labels["ostree.linux"], .Config.Labels["ostree.bootable"], .Config.Labels["rpmostree.inputhash"]) |
-              del(.Labels["ostree.final-diffid"], .Labels["ostree.commit"], .Labels["ostree.linux"], .Labels["ostree.bootable"], .Labels["rpmostree.inputhash"]) |
-              del(.Annotations["ostree.final-diffid"], .Annotations["ostree.commit"], .Annotations["ostree.linux"], .Annotations["ostree.bootable"], .Annotations["rpmostree.inputhash"])
-            )' > "$CHUNKAH_CFG"
+          # Verifica se esiste un'immagine precedente OSTree-chunked su GHCR per stabilizzare i chunk
+          PREV_BUILD_ARG=()
+          TARGET_REF="docker://${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
+          if sudo skopeo inspect --authfile /home/runner/.docker/config.json "$TARGET_REF" 2>/dev/null | jq -e '.Labels["ostree.final-diffid"] != null' >/dev/null 2>&1; then
+            echo "Immagine precedente OSTree-chunked trovata su GHCR ($TARGET_REF): attivo allineamento dei chunk con --previous-build"
+            PREV_BUILD_ARG=("--previous-build" "$TARGET_REF")
+          else
+            echo "Nessuna immagine precedente OSTree-chunked su GHCR. Generazione chunk da zero."
+          fi
 
-          sudo podman run --rm \
-            --mount=type=image,src="localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}",target=/chunkah \
-            -v "${CHUNKAH_CFG}:/chunkah-config.json:ro" \
-            -v "${CHUNKAH_OUT}:/run/out" \
-            quay.io/coreos/chunkah:latest build \
-            --compressed \
-            --max-layers 64 \
-            --config /chunkah-config.json \
-            --output oci:/run/out/chunked
+          # Esegue rpm-ostree montando host storage su driver overlay pulito
+          # e genera 64 layer semantici per bootc
+          sudo podman run --rm --privileged \
+            --env SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
+            --env REGISTRY_AUTH_FILE=/tmp/auth.json \
+            --volume /home/runner/.docker/config.json:/tmp/auth.json:ro \
+            --volume /var/lib/containers:/var/lib/containers \
+            localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }} \
+            rpm-ostree compose build-chunked-oci \
+              --bootc \
+              --max-layers 64 \
+              --format-version 2 \
+              "${PREV_BUILD_ARG[@]}" \
+              --from localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }} \
+              --output containers-storage:localhost/chunked-${{ env.IMAGE_NAME }}
 
-          # Rimuove l'immagine raw non-chunked per liberare spazio
-          sudo podman rmi "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}" || true
+          # Rimuove l'immagine non-chunked per liberare spazio
+          sudo podman rmi localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }} || true
 
-          echo "ref=oci:${CHUNKAH_OUT}/chunked" >> "$GITHUB_OUTPUT"
+          echo "ref=containers-storage:localhost/chunked-${{ env.IMAGE_NAME }}" >> "$GITHUB_OUTPUT"
 
       - name: Push To GHCR
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
