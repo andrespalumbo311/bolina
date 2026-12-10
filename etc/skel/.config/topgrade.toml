@@ -20,7 +20,7 @@ disable = ["node", "uv"]
 
 # Run Topgrade non-interactively without confirmation prompts or retries
 assume_yes = true
-no_retry = true
+ask_retry = false
 
 [linux]
 # Enable bootc for Fedora Atomic
