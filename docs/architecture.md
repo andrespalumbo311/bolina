@@ -57,6 +57,6 @@ To enhance memory safety and execution performance across core operating system 
 1. **GitHub Actions Build (`build.yml`):**
    - Stage 1 (`builder`): Downloads fonts, shell plugins, and utilities with deterministic SHA256 verification.
    - Stage 2 (assembly): Executes `build_files/*.sh` atomically in memory.
-   - Stage 3 (`rechunker`): Repackages image using `coreos/chunkah` content-based OCI layer splitting (`--prune /sysroot/ --max-layers 64`).
+   - Stage 3 (`rechunker`): Repackages image using `coreos/chunkah` content-based OCI layer splitting (`--prune /sysroot/ --max-layers 128`, `SOURCE_DATE_EPOCH`).
 2. **Registry Dispatch:**
    - On push to `main`, triggers a repository dispatch to `bolina-fleet` with `FLEET_DISPATCH_TOKEN` to initiate automated micro-layer builds.

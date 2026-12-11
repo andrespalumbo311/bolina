@@ -193,6 +193,7 @@ jobs:
         if: github.event_name != 'pull_request'
         id: rechunk
         run: |
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           CHUNKAH_OUT="/tmp/chunkah-out"
           CHUNKAH_CFG="/tmp/chunkah-config.json"
           mkdir -p "$CHUNKAH_OUT"
@@ -205,13 +206,14 @@ jobs:
             )' > "$CHUNKAH_CFG"
 
           sudo podman run --rm \
+            --env SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" \
             --mount=type=image,src="localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}",target=/chunkah \
             -v "${CHUNKAH_CFG}:/chunkah-config.json:ro" \
             -v "${CHUNKAH_OUT}:/run/out" \
             quay.io/coreos/chunkah:latest build \
             --compressed \
             --prune /sysroot/ \
-            --max-layers 64 \
+            --max-layers 128 \
             --config /chunkah-config.json \
             --output oci:/run/out/chunked
 
