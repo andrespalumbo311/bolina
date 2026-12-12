@@ -26,6 +26,12 @@
 
   packageRules: [
     {
+      matchManagers: [
+        'cargo',
+      ],
+      groupName: 'bolina-daemon rust dependencies',
+    },
+    {
       enabled: false,
       matchUpdateTypes: [
         'digest',

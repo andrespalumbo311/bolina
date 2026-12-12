@@ -1,6 +1,12 @@
 ---
 name: Release bolina-daemon prebuilt
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'tools/bolina-daemon/**'
+      - '.github/workflows/bolina-daemon.yml'
   push:
     branches:
       - main
@@ -10,13 +16,36 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 jobs:
+  test:
+    name: Run unit & parity tests
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Rust toolchain
+        run: |
+          rustup set profile minimal
+          rustup toolchain install stable
+          rustup default stable
+
+      - name: Run unit & parity tests
+        run: |
+          cd tools/bolina-daemon
+          cargo test
+
   build-and-release:
     name: Build static binary & publish release
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      actions: write
 
     steps:
       - name: Checkout code
@@ -28,11 +57,6 @@ jobs:
           rustup toolchain install stable --target x86_64-unknown-linux-musl
           rustup default stable
           sudo apt-get update && sudo apt-get install -y musl-tools
-
-      - name: Run unit & parity tests
-        run: |
-          cd tools/bolina-daemon
-          cargo test
 
       - name: Build static release binary (musl)
         run: |

@@ -1,7 +1,4 @@
-#[allow(deprecated)]
-use nix::fcntl::{flock, FlockArg};
 use std::fs::{self, File, OpenOptions};
-use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -9,7 +6,6 @@ pub struct FileLock {
     _file: File,
 }
 
-#[allow(deprecated)]
 pub fn acquire_lock(lock_path: &Path) -> Result<FileLock, String> {
     if let Some(parent) = lock_path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -22,7 +18,7 @@ pub fn acquire_lock(lock_path: &Path) -> Result<FileLock, String> {
         .open(lock_path)
         .map_err(|e| format!("Failed to open lock file {:?}: {}", lock_path, e))?;
 
-    flock(file.as_raw_fd(), FlockArg::LockExclusiveNonblock)
+    file.try_lock()
         .map_err(|_| "Another instance is already running.".to_string())?;
 
     Ok(FileLock { _file: file })
