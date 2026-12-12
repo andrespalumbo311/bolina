@@ -81,6 +81,12 @@ if [ -f /usr/bin/niri-session ]; then
     sed -i 's/dbus-update-activation-environment --all$/dbus-update-activation-environment --all >\/dev\/null 2>\&1 || true/' /usr/bin/niri-session
 fi
 
+# Validazione statica delle configurazioni KDL di Niri
+if command -v niri &>/dev/null; then
+    niri validate -c /etc/greetd/niri/config.kdl
+    niri validate -c /etc/skel/.config/niri/config.kdl
+fi
+
 # Disabilitazione repository COPR prima della pulizia DNF
 dnf5 -y copr disable yalter/niri || true
 dnf5 -y copr disable duxlabs/dms || true
