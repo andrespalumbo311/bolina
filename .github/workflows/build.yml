@@ -1,22 +1,7 @@
 ---
 name: Build container image
 on:
-  pull_request:
-    branches:
-      - main
-    paths-ignore:
-      - '**/README.md'
-      - 'AGENTS.md'
-      - 'CONTRIBUTING.md'
-      - 'docs/**'
-      - 'PROJECTS.md'
-      - 'LICENSE'
-      - 'artifacthub-repo.yml'
-      - '.gitignore'
-      - '.github/renovate.json5'
-      - 'tools/**'
-      - '.github/workflows/bolina-daemon.yml'
-      - '.github/workflows/niri-tablet.yml'
+  workflow_call:
   schedule:
     - cron: '05 10 * * *'  # 10:05am UTC everyday
   push:
@@ -35,6 +20,7 @@ on:
       - 'tools/**'
       - '.github/workflows/bolina-daemon.yml'
       - '.github/workflows/niri-tablet.yml'
+      - '.github/workflows/pr-gate.yml'
   workflow_dispatch:
 
 env:

@@ -1,0 +1,114 @@
+---
+name: PR Gate
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      os: ${{ steps.filter.outputs.os }}
+      daemon: ${{ steps.filter.outputs.daemon }}
+
+    steps:
+      - name: Classify modified files
+        id: filter
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          FILES=$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename')
+          OS_CHANGED="false"
+          DAEMON_CHANGED="false"
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              tools/bolina-daemon/*|.github/workflows/bolina-daemon.yml)
+                DAEMON_CHANGED="true"
+                ;;
+            esac
+
+            case "$file" in
+              README.md|*/README.md|AGENTS.md|CONTRIBUTING.md|docs/*|PROJECTS.md|LICENSE|artifacthub-repo.yml|.gitignore|.github/renovate.json5|tools/*|.github/workflows/bolina-daemon.yml|.github/workflows/niri-tablet.yml|.github/workflows/pr-gate.yml)
+                ;;
+              *)
+                OS_CHANGED="true"
+                ;;
+            esac
+          done <<< "$FILES"
+
+          echo "os=${OS_CHANGED}" >> "$GITHUB_OUTPUT"
+          echo "daemon=${DAEMON_CHANGED}" >> "$GITHUB_OUTPUT"
+          echo "Detected changes -> os=${OS_CHANGED}, daemon=${DAEMON_CHANGED}"
+
+  os_build:
+    name: OS image build
+    needs: changes
+    if: needs.changes.outputs.os == 'true'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+
+  daemon_test:
+    name: Run bolina-daemon tests
+    needs: changes
+    if: needs.changes.outputs.daemon == 'true'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install Rust toolchain
+        run: |
+          rustup set profile minimal
+          rustup toolchain install stable
+          rustup default stable
+
+      - name: Run unit & parity tests
+        run: |
+          cd tools/bolina-daemon
+          cargo test
+
+  ci_gate:
+    name: CI Gate
+    needs: [changes, os_build, daemon_test]
+    if: always()
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Evaluate required checks
+        run: |
+          echo "changes: ${{ needs.changes.result }}"
+          echo "os_build: ${{ needs.os_build.result }}"
+          echo "daemon_test: ${{ needs.daemon_test.result }}"
+
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "Path detection failed."
+            exit 1
+          fi
+
+          for res in "${{ needs.os_build.result }}" "${{ needs.daemon_test.result }}"; do
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "A required check did not pass (result: $res)."
+              exit 1
+            fi
+          done

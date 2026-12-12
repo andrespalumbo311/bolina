@@ -1,12 +1,6 @@
 ---
 name: Release bolina-daemon prebuilt
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'tools/bolina-daemon/**'
-      - '.github/workflows/bolina-daemon.yml'
   push:
     branches:
       - main
@@ -41,7 +35,6 @@ jobs:
   build-and-release:
     name: Build static binary & publish release
     needs: test
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     permissions:
       contents: write
