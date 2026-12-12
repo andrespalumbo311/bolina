@@ -1,5 +1,6 @@
 [Unit]
 Description=EasyEffects Daemon
+ConditionUser=!@system
 After=pipewire.service graphical-session.target
 PartOf=graphical-session.target
 
