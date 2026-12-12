@@ -22,6 +22,7 @@ jobs:
     outputs:
       os: ${{ steps.filter.outputs.os }}
       daemon: ${{ steps.filter.outputs.daemon }}
+      shell: ${{ steps.filter.outputs.shell }}
 
     steps:
       - name: Classify modified files
@@ -32,6 +33,7 @@ jobs:
           FILES=$(gh api --paginate "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --jq '.[].filename')
           OS_CHANGED="false"
           DAEMON_CHANGED="false"
+          SHELL_CHANGED="false"
 
           while IFS= read -r file; do
             [ -z "$file" ] && continue
@@ -42,7 +44,13 @@ jobs:
             esac
 
             case "$file" in
-              README.md|*/README.md|AGENTS.md|CONTRIBUTING.md|docs/*|PROJECTS.md|LICENSE|artifacthub-repo.yml|.gitignore|.github/renovate.json5|tools/*|.github/workflows/bolina-daemon.yml|.github/workflows/niri-tablet.yml|.github/workflows/pr-gate.yml)
+              build_files/*.sh)
+                SHELL_CHANGED="true"
+                ;;
+            esac
+
+            case "$file" in
+              README.md|*/README.md|AGENTS.md|CONTRIBUTING.md|docs/*|PROJECTS.md|LICENSE|.gitignore|.github/renovate.json5|tools/*|.github/workflows/bolina-daemon.yml|.github/workflows/niri-tablet.yml|.github/workflows/pr-gate.yml)
                 ;;
               *)
                 OS_CHANGED="true"
@@ -52,7 +60,8 @@ jobs:
 
           echo "os=${OS_CHANGED}" >> "$GITHUB_OUTPUT"
           echo "daemon=${DAEMON_CHANGED}" >> "$GITHUB_OUTPUT"
-          echo "Detected changes -> os=${OS_CHANGED}, daemon=${DAEMON_CHANGED}"
+          echo "shell=${SHELL_CHANGED}" >> "$GITHUB_OUTPUT"
+          echo "Detected changes -> os=${OS_CHANGED}, daemon=${DAEMON_CHANGED}, shell=${SHELL_CHANGED}"
 
   os_build:
     name: OS image build
@@ -80,17 +89,33 @@ jobs:
       - name: Install Rust toolchain
         run: |
           rustup set profile minimal
-          rustup toolchain install stable
+          rustup toolchain install stable --component clippy
           rustup default stable
 
-      - name: Run unit & parity tests
+      - name: Run clippy & unit tests
         run: |
           cd tools/bolina-daemon
+          cargo clippy --all-targets -- -D warnings
           cargo test
+
+  shell_lint:
+    name: Lint shell scripts
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Run shellcheck
+        run: shellcheck -S error build_files/*.sh
 
   ci_gate:
     name: CI Gate
-    needs: [changes, os_build, daemon_test]
+    needs: [changes, os_build, daemon_test, shell_lint]
     if: always()
     runs-on: ubuntu-26.04
 
@@ -100,13 +125,14 @@ jobs:
           echo "changes: ${{ needs.changes.result }}"
           echo "os_build: ${{ needs.os_build.result }}"
           echo "daemon_test: ${{ needs.daemon_test.result }}"
+          echo "shell_lint: ${{ needs.shell_lint.result }}"
 
           if [ "${{ needs.changes.result }}" != "success" ]; then
             echo "Path detection failed."
             exit 1
           fi
 
-          for res in "${{ needs.os_build.result }}" "${{ needs.daemon_test.result }}"; do
+          for res in "${{ needs.os_build.result }}" "${{ needs.daemon_test.result }}" "${{ needs.shell_lint.result }}"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "A required check did not pass (result: $res)."
               exit 1

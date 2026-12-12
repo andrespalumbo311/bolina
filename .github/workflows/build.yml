@@ -14,7 +14,6 @@ on:
       - 'docs/**'
       - 'PROJECTS.md'
       - 'LICENSE'
-      - 'artifacthub-repo.yml'
       - '.gitignore'
       - '.github/renovate.json5'
       - 'tools/**'
@@ -34,7 +33,7 @@ env:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_push:

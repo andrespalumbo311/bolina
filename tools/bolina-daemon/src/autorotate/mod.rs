@@ -263,7 +263,7 @@ mod tests {
         // Screen held in portrait (X dominant): X~ -964k, Y~ -51k, Z~ -193k
         let screen = Some((-964_494, -51_421, -193_682));
         // Base also vertical on edge: X~ -1008k, Y~ 64k, Z~ +208k
-        let base = Some((-1008_000, 64_000, 208_000));
+        let base = Some((-1_008_000, 64_000, 208_000));
 
         // Must reject laptop mode transition!
         assert!(!is_genuine_laptop_mode(screen, base));
