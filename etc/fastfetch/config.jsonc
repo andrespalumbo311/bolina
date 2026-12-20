@@ -5,8 +5,9 @@
         "source": "/etc/fastfetch/bolina.png",
         "width": 28,
         "padding": {
-            "top": 0,
-            "right": 2
+            "top": 4,
+            "left": 1,
+            "right": 3
         }
     },
     "display": {
