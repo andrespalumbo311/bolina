@@ -11,7 +11,8 @@ only = [
     "distrobox",
     "firmware",
     "micro",
-    "yazi"
+    "yazi",
+    "custom_commands"
 ]
 
 # Disable 'node' (npm) to prevent symlink conflicts with Homebrew.
@@ -25,3 +26,6 @@ ask_retry = false
 [linux]
 # Enable bootc for Fedora Atomic
 bootc = true
+
+[commands]
+"DMS Plugins" = "dms plugins update --all"
