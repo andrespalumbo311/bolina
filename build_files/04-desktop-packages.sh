@@ -9,7 +9,7 @@ dnf5 install -y \
     brightnessctl grim slurp \
     pavucontrol kitty pamixer fastfetch \
     libva-intel-media-driver libva-utils \
-    easyeffects lsp-plugins pipewire-module-filter-chain-lv2 \
+    lsp-plugins pipewire-module-filter-chain-lv2 \
     nautilus gvfs-mtp gvfs-smb \
     gnome-keyring gnome-keyring-pam \
     cups-pk-helper kf6-kimageformats qt6-qtimageformats qt6-qtwebsockets-devel \
