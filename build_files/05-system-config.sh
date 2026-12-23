@@ -12,7 +12,8 @@ fi
 chmod +x /etc/skel/.config/niri/scripts/*.sh || true
 dconf update || true
 
-systemctl enable ntpd-rs.service tailscaled.service greetd.service power-profiles-daemon.service bluetooth.service bluetooth-poweroff.service
+chmod +x /usr/bin/bolina-etc-sync
+systemctl enable ntpd-rs.service tailscaled.service greetd.service power-profiles-daemon.service bluetooth.service bluetooth-poweroff.service bolina-etc-sync.service
 systemctl disable rpm-ostreed-automatic.timer uupd.timer chronyd.service || true
 systemctl --global enable topgrade.timer dsearch.service ssh-tpm-agent.socket || true
 chmod 0440 /etc/sudoers.d/* 2>/dev/null || true

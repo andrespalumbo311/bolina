@@ -6,6 +6,13 @@ if status is-interactive
         end
     end
 
+    # Pulisce le immagini Kitty residue (es. logo fastfetch) prima di eseguire comandi
+    function __bolina_clear_kitty_graphics --on-event fish_preexec
+        if test "$TERM" = "xterm-kitty"
+            printf '\e_Ga=d\e\\'
+        end
+    end
+
     # Inizializzazione Starship
     if type -q starship
         starship init fish | source

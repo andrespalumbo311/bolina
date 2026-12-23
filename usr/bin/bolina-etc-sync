@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MANIFEST="/usr/share/bolina/etc-manifest.txt"
+
+if [ ! -f "$MANIFEST" ]; then
+    exit 0
+fi
+
+while IFS= read -r rel; do
+    [ -z "$rel" ] && continue
+    src="/usr/etc/${rel}"
+    dst="/etc/${rel}"
+    if [ -e "$src" ] || [ -L "$src" ]; then
+        mkdir -p "$(dirname "$dst")"
+        cp -a "$src" "$dst"
+    fi
+done < "$MANIFEST"

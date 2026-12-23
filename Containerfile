@@ -148,10 +148,18 @@ FROM ghcr.io/ublue-os/base-main:latest@sha256:e7b80277353fe74b101d8adc8d6ef27349
 # Copia unica di tutti i binari, font e plugin dallo stage di build
 COPY --from=builder /tmp/rootfs/ /
 
-# Copia asset di build e configurazione nativa
+# Copia asset di build e configurazione nativa (con manifesto deterministico per bolina-etc-sync)
 COPY build_files /tmp/build_files
-COPY etc /etc
+COPY etc /tmp/bolina-etc
 COPY usr /usr
+RUN mkdir -p /usr/share/bolina && \
+    (cd /tmp/bolina-etc && find . \( -type f -o -type l \) \
+        ! -path './greetd/*' \
+        ! -path './firewalld/*' \
+        ! -path './vconsole.conf' \
+        | sed 's|^\./||' | sort > /usr/share/bolina/etc-manifest.txt) && \
+    cp -a /tmp/bolina-etc/. /etc/ && \
+    rm -rf /tmp/bolina-etc
 
 # STRATO 1: Repository COPR
 RUN --mount=type=cache,dst=/var/cache --mount=type=cache,dst=/var/log \

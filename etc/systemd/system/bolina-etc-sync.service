@@ -1,0 +1,14 @@
+[Unit]
+Description=Sync Bolina-managed /etc files from /usr/etc on OS upgrade
+DefaultDependencies=no
+ConditionNeedsUpdate=/etc
+After=local-fs.target
+Before=sysinit.target systemd-update-done.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bolina-etc-sync
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
