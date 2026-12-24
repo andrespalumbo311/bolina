@@ -22,7 +22,7 @@ ARG COREUTILS_VERSION="0.13.0"
 # renovate: datasource=github-releases depName=uutils/findutils
 ARG FINDUTILS_VERSION="0.11.0"
 # renovate: datasource=github-releases depName=feschber/lan-mouse
-ARG LAN_MOUSE_VERSION="v0.11.0"
+ARG LAN_MOUSE_VERSION="v0.12.0"
 # renovate: datasource=github-releases depName=Foxboron/ssh-tpm-agent
 ARG SSH_TPM_AGENT_VERSION="v0.9.0"
 # renovate: datasource=github-releases depName=ryanoasis/nerd-fonts
